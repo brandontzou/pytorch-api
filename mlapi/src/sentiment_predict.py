@@ -40,27 +40,27 @@ sub_application_sentiment_predict.add_middleware(
     redis_host=REDIS_HOST_URL,
     redis_port=REDIS_HOST_PORT,
     redis_db=0,
-    redis_prefix="w255-cache-prediction",
+    redis_prefix="fastapi-cache-project",
     excluded_paths=["/project/health"],
 )
 
 ML_THREAD_POOL = ThreadPoolExecutor(
-    max_workers=4,  # Tune based on your CPU cores
+    max_workers=4,
     thread_name_prefix="ml-inference",
 )
 
 
 class SentimentRequest(BaseModel):
-    pass
+    text: list[str]
 
 
 class Sentiment(BaseModel):
-    pass
+    label: str
+    score: float
 
 
 class SentimentResponse(BaseModel):
-    # ... [Sentiment]
-    pass
+    predictions: list[list[Sentiment]]
 
 
 @sub_application_sentiment_predict.post(
@@ -75,7 +75,7 @@ async def predict(sentiments: SentimentRequest):
             ),
             timeout=10.0,
         )
-        return {"prediction": result}
+        return {"predictions": result}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Prediction timeout")
 
